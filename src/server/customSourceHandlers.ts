@@ -389,13 +389,27 @@ const sourceIdentityMatches = (source: StoredSource, metadata: Partial<{ name?: 
     }
 }
 
+const HTML_CONTENT_HEAD = /^\s*(?:<!doctype|<html|<head|<body|<div|<script|<meta|<title|<!--)/i
+
 const downloadSourceUpdate = async (targetUrl: string, depth = 0): Promise<{ content?: string, downloadUrl: string, upToDate?: boolean }> => {
     if (depth > 3) throw new Error('音源更新地址循环或跳转次数过多')
     const content = await downloadScript(targetUrl)
+    // 防止把宣传页/错误页等 HTML 当成脚本解析（Unexpected token '<' 的根源）
+    if (HTML_CONTENT_HEAD.test(content)) {
+        throw new Error(`更新地址返回的是网页而非脚本，已跳过: ${targetUrl}`)
+    }
     const info = parseCustomSourceUpdateResponse(content, targetUrl)
     if (!info) return { content, downloadUrl: targetUrl }
     if (info.upToDate) return { downloadUrl: targetUrl, upToDate: true }
     return downloadSourceUpdate(info.downloadUrl!, depth + 1)
+}
+
+// 读取配置里的更新地址覆盖表：按音源 ID 或名称匹配，优先使用手工修正的脚本直链
+const getUpdateUrlOverride = (source: StoredSource): string | undefined => {
+    const overrides = global.lx.config['customSource.autoUpdate.updateUrlOverrides']
+    if (!overrides || typeof overrides !== 'object') return undefined
+    const raw = overrides[source.id] ?? overrides[source.name] ?? overrides[source.name.toLowerCase()]
+    return normalizeCustomSourceUpdateUrl(raw)
 }
 
 const getRemoteSourceInfo = async (source: StoredSource, content: string, downloadUrl: string, allowUnsafeVM: boolean, req: IncomingMessage, res: ServerResponse) => {
@@ -426,7 +440,8 @@ const resolveSourceUpdate = async (
     options: { sourceUrl?: unknown, allowUnsafeVM: boolean, validate: boolean },
 ) => {
     const metadata = extractMetadata(currentContent)
-    const values: unknown[] = [source.sourceUrl, getApiStatus(owner, source.id)?.updateAlert?.updateUrl, metadata.updateUrl]
+    // 配置覆盖的直链排在最前：当脚本里登记的是宣传页时，用修正后的地址更新
+    const values: unknown[] = [getUpdateUrlOverride(source), source.sourceUrl, getApiStatus(owner, source.id)?.updateAlert?.updateUrl, metadata.updateUrl]
     const homepage = metadata.homepage || source.homepage
     if (typeof homepage === 'string' && /\.js(?:[?#]|$)/i.test(homepage)) values.push(homepage)
     let candidates = Array.from(new Set(values.map(value => normalizeCustomSourceUpdateUrl(value)).filter((value): value is string => !!value)))

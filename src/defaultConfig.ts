@@ -66,6 +66,14 @@ const config: LX.Config = {
   'artist.maxFetchPages': 20, // 歌手歌曲最大抓取页数
   'cache.namingPattern': 'simple', // 缓存命名规则
   'system.allowUnsafeVM': false, // 是否允许运行 VM 模式自定义源脚本
+
+  // 自定义音源自动更新（默认全部关闭，需在 config.js 显式开启）
+  'customSource.autoUpdate.enabled': false, // 总开关：定时检查并自动更新所有账号音源
+  'customSource.autoUpdate.checkIntervalHours': 6, // 检查更新间隔（小时）
+  'customSource.autoUpdate.githubFetchEnabled': false, // 是否从 GitHub raw 清单自动拉取音源
+  'customSource.autoUpdate.githubFetchIntervalHours': 24, // 拉取 GitHub 音源间隔（小时）
+  'customSource.autoUpdate.updateUrlOverrides': {}, // 音源 ID → 正确脚本直链（修正脚本里填错的宣传页地址）
+  'customSource.autoUpdate.githubSources': [], // 要自动拉取的 raw 脚本地址清单
 }
 
 export default config

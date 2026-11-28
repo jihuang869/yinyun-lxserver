@@ -223,5 +223,18 @@ declare namespace LX {
      * 是否允许运行 VM 模式自定义源脚本
      */
     'system.allowUnsafeVM'?: boolean
+
+    /** 自定义音源自动更新总开关（默认关闭） */
+    'customSource.autoUpdate.enabled'?: boolean
+    /** 自动检查更新的间隔（小时，默认 6） */
+    'customSource.autoUpdate.checkIntervalHours'?: number
+    /** 是否启用从 GitHub raw 清单自动拉取音源（默认关闭） */
+    'customSource.autoUpdate.githubFetchEnabled'?: boolean
+    /** 自动拉取 GitHub 音源的间隔（小时，默认 24） */
+    'customSource.autoUpdate.githubFetchIntervalHours'?: number
+    /** 音源 ID → 脚本直链覆盖表，用于修正脚本里登记错误的更新地址 */
+    'customSource.autoUpdate.updateUrlOverrides'?: Record<string, string>
+    /** 需要从 raw 地址自动拉取导入的音源脚本地址清单 */
+    'customSource.autoUpdate.githubSources'?: string[]
   }
 }

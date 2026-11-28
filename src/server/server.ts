@@ -13,6 +13,7 @@ import musicSdkRaw from '@/modules/utils/musicSdk/index.js'
 const musicSdk = musicSdkRaw as any
 import { initUserApis, callUserApiGetMusicUrl, isSourceSupported, getLoadedApis } from './userApi'
 import * as customSourceHandlers from './customSourceHandlers'
+import { startSourceAutoUpdater } from './sourceAutoUpdater'
 import * as fileCache from './fileCache'
 import * as serverDownloadQueue from './serverDownloadQueue'
 import * as remasterQueue from './remasterQueue'
@@ -5871,6 +5872,13 @@ export const startServer = async (port: number, ip: string) => {
     console.error('[Server] Failed to initialize user APIs:', err.message)
   }
   networkPlaylistMonitor.start()
+
+  // 启动自定义音源自动更新调度器（受 config.js 开关控制，默认关闭）
+  try {
+    startSourceAutoUpdater()
+  } catch (err: any) {
+    console.error('[Server] Failed to start source auto updater:', err.message)
+  }
 
   serverDownloadQueue.initialize(async task => {
     const songInfo = normalizeSongInfo(task.songInfo)
