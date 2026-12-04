@@ -196,10 +196,9 @@ export function clearApiUpdateAlert(owner: string, id: string) {
 export function extractMetadata(script: string): Partial<UserApiInfo> {
     const meta: any = {}
 
-    // 匹配 JSDoc 风格的注释 (支持 /*! 和 /**)
-    const commentMatch = script.match(/\/\*[*!]([\s\S]*?)\*\//)
-    if (commentMatch) {
-        const comment = commentMatch[1]
+    // 合并所有块注释内容，兼容头部用普通注释（而非 JSDoc 星号注释）的音源脚本
+    const comment = (script.match(/\/\*([\s\S]*?)\*\//g) || []).map(block => block.slice(2, -2)).join('\n')
+    if (comment) {
 
         // @name
         const nameMatch = comment.match(/@name\s+(.+)/)
